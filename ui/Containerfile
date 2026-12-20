@@ -1,6 +1,6 @@
 FROM node:24.22.3-bookworm AS toolchain
 # The devcontainer has no package.json until its bind mount is attached.
-RUN npm install --global --force @yarnpkg/cli-dist@4.18.1
+RUN npm install --global --force @yarnpkg/cli-dist@4.19.0
 WORKDIR /app
 
 FROM toolchain AS ui
