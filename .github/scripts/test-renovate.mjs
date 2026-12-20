@@ -51,6 +51,16 @@ for (const depName of ['vue', '@carbon/vue', 'vue-router', 'vue-i18n', 'vuex', '
 }
 const carbon = await rule({ manager: 'npm', depName: 'carbon-components', packageFile: 'ui/package.json', updateType: 'major' });
 check('host Carbon10 compatibility gate', carbon.allowedVersions, '<11');
+{
+  const manager = config.customManagers.find(m => JSON.stringify(m).includes('@yarnpkg/cli-dist'));
+  assert.ok(manager, 'missing dev-image Yarn manager');
+  const result = extractPackageFile(await readFile('ui/Containerfile', 'utf8'), 'ui/Containerfile', manager);
+  const pin = JSON.parse(await readFile('ui/package.json', 'utf8')).packageManager.split('@')[1];
+  check('native RE2 extracts the dev-image Yarn pin', result.deps.map(d => [d.depName, d.packageName, d.datasource, d.currentValue]), [['yarn', '@yarnpkg/cli-dist', 'npm', pin]]);
+  for (const dep of [{ manager: 'npm', depName: 'yarn', depType: 'packageManager', packageFile: 'ui/package.json' }, { manager: 'custom.regex', depName: 'yarn', packageName: '@yarnpkg/cli-dist', datasource: 'npm', packageFile: 'ui/Containerfile' }]) {
+    check(`Yarn pin grouped with UI (${dep.manager})`, (await rule({ ...dep, updateType: 'minor' })).groupName, 'UI non-major dependencies');
+  }
+}
 check('lockfile maintenance enabled', config.lockFileMaintenance.enabled, true);
 const current = (await readFile('CATALOG_VERSION', 'utf8')).trim();
 const parts = current.split('.').map(Number);
